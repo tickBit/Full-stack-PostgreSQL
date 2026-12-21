@@ -1,3 +1,3 @@
 # Frontend to little full-stack app
 
-The frontend is perfect. Just ready.
+The appearence of the frontend is improved with AI (GPT 6 Luna).
