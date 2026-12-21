@@ -1,4 +1,5 @@
 .venv
 __PYCACHE__
-
+.vscode
 .env
+.github
