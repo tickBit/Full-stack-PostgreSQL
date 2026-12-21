@@ -1,18 +1,18 @@
 FROM python:3.12-slim
 
-WORKDIR /backend
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY init_db.py .
+COPY init_db.py server.py ./
 
-COPY server.py .
+RUN useradd --create-home appuser
+USER appuser
 
-CMD ["sh", "-c", "python3 init_db.py && python3 server.py"]
+EXPOSE 5000
+
+CMD ["python3", "server.py"]
