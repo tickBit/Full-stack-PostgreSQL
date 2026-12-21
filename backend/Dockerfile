@@ -15,4 +15,4 @@ USER appuser
 
 EXPOSE 5000
 
-CMD ["python3", "server.py"]
+CMD ["sh", "-c", "python3 init_db.py && exec python3 server.py"]
