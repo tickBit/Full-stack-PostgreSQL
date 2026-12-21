@@ -24,7 +24,7 @@ Pieni kuvagalleriasovellus. Frontend ajetaan paikallisesti ja backend sekä Post
    docker compose up --build
    ```
 
-Backendin API on osoitteessa <http://localhost:5000>. PostgreSQL kuuntelee portissa `5432`.
+Backendin API on osoitteessa `http://localhost:5000`. PostgreSQL kuuntelee portissa `5432`.
 
 Kontit voi käynnistää taustalle komennolla `docker compose up --build -d`. Lokit näet komennolla `docker compose logs -f`; pysäytä palvelut komennolla `docker compose down`.
 
@@ -37,7 +37,7 @@ npm install
 npm start
 ```
 
-Frontend avautuu osoitteeseen <http://localhost:5173>. Se käyttää backendia osoitteessa `http://localhost:5000`.
+Frontend avautuu osoitteeseen `http://localhost:5173`. Se käyttää backendia osoitteessa `http://localhost:5000`.
 
 ## Tietokannan tiedot
 
