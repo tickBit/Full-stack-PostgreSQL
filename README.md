@@ -1,42 +1,48 @@
-# React & Python + Postgres + Docker
+# React, Python ja PostgreSQL -demoprojekti
 
-A little full-stack image gallery project.
+Pieni kuvagalleriasovellus. Frontend ajetaan paikallisesti ja backend sekä PostgreSQL Docker Compose -konteissa.
 
-## How to run?
+## Vaatimukset
 
-### Frontend
+- Docker Desktop tai Docker Engine Compose-tuella
+- Node.js ja npm
 
-Go to frontend drawer and do `npm install`.
+## Käynnistä backend ja tietokanta
 
-Start the frontend: `npm start`.
+1. Avaa terminaali projektin `backend`-hakemistossa.
+2. Kopioi esimerkkiasetukset `.env`-tiedostoksi:
 
-### Backend
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-1. Create `.env` to backend drawer:
+   Vaihda halutessasi `.env`-tiedoston PostgreSQL-salasana. Päivitä sama arvo myös `DATABASE_URL`-riville.
 
-Put there:
-* POSTGRES_USER=postgres
-* POSTGRES_PASSWORD=secret
-* POSTGRES_DB=mydb
-* DATABASE_URL=postgresql://postgres:secret@db:5432/mydb
+3. Rakenna backend-kuva ja käynnistä palvelut:
 
-where
+   ```sh
+   docker compose up --build
+   ```
 
-- `postgres` is _your_ username for PostgreSQL database
-- `secret` _your_ password for the database
-- `mydb` _your_ database name
-- `secret` and `mydb` are also in the DATABASE_URL
-  
-2. Start the containers
+Backendin API on osoitteessa <http://localhost:5000>. PostgreSQL kuuntelee portissa `5432`.
 
-docker-compose up --build
+Kontit voi käynnistää taustalle komennolla `docker compose up --build -d`. Lokit näet komennolla `docker compose logs -f`; pysäytä palvelut komennolla `docker compose down`.
 
-3. Backend serves at address http://localhost:5000
+## Käynnistä frontend
 
-Please notice, that you need Docker to run this.
+Avaa toinen terminaali projektin `frontend`-hakemistossa ja suorita:
 
-### Picture of the app running
+```sh
+npm install
+npm start
+```
 
-![PostgreSQL-database](https://github.com/user-attachments/assets/6ed4c8f1-dfe0-4ddb-910e-09cce7bd74f5)
+Frontend avautuu osoitteeseen <http://localhost:3000>. Se käyttää backendia osoitteessa `http://localhost:5000`.
 
+## Tietokannan tiedot
 
+PostgreSQL-tiedot säilyvät Docker-volyymissa `pgdata`, vaikka kontit pysäytetään tai poistetaan. Demotietokannan ja sen kaiken sisällön voi poistaa komennolla:
+
+```sh
+docker compose down -v
+```
