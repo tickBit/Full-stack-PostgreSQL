@@ -20,7 +20,7 @@ services:
       - -c
       - maintenance_work_mem=16MB
     
-  backend:
+  gallery:
     build: .
     container_name: backend
     ports:
