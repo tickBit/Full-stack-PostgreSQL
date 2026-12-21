@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:17
     container_name: db
+    mem_limit: 384m
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -10,7 +11,15 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+    
   backend:
     build: .
     container_name: backend
@@ -20,6 +29,7 @@ services:
       DATABASE_URL: ${DATABASE_URL}
     depends_on:
       - db  # tämä varmistaa, että db-kontti käynnistetään ennen backendia
-
+    mem_limit: 320m
+    
 volumes:
   pgdata:
