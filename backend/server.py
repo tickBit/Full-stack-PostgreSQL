@@ -1,7 +1,7 @@
 import base64
 import datetime
 import jwt
-from flask import Flask, request, jsonify, session, make_response, Response
+from flask import Flask, request, jsonify, session, Response
 from flask_cors import CORS, cross_origin
 import os
 from dotenv import load_dotenv
@@ -234,7 +234,7 @@ def loginUser():
     user = cur.fetchone()
     if not user:
         conn.close()
-        return make_response('Could not Verify', 401, {'WWW-Authenticate': 'Basic realm ="Login Required"'})
+        return jsonify({"success": False, "error": "Invalid username or password"}), 401
     conn.close()
     return auth_response(user[0])
 
