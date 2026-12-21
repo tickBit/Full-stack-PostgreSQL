@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
 
 const AuthContext = createContext();
 
@@ -14,14 +15,41 @@ export const AuthProvider = ({ children }) => {
 
   }, [isLoggedIn, username, token]);
 
+  useEffect(() => {
+    const onTokenRefreshed = (event) => setToken(event.detail);
+    const onExpired = () => {
+      setIsLoggedIn(false);
+      setUsername('');
+      setToken('');
+    };
+    window.addEventListener('auth:token-refreshed', onTokenRefreshed);
+    window.addEventListener('auth:expired', onExpired);
+
+    if (isLoggedIn) {
+      axios.post('http://localhost:5000/refresh', {}, { withCredentials: true })
+        .then((response) => setToken(response.data.token))
+        .catch(onExpired);
+    }
+    return () => {
+      window.removeEventListener('auth:token-refreshed', onTokenRefreshed);
+      window.removeEventListener('auth:expired', onExpired);
+    };
+  }, [isLoggedIn]);
+
   const login = ( name, token ) => {
+    localStorage.setItem('isLoggedIn', 'true');
+    localStorage.setItem('username', name);
+    localStorage.setItem('token', token);
     setIsLoggedIn(true);
     setUsername(name);
     setToken(token);
   };
 
   const logout = () => {
-    
+    axios.post('http://localhost:5000/logout', {}, { withCredentials: true }).catch(() => {});
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('username');
+    localStorage.removeItem('token');
     setIsLoggedIn(false);
     setUsername('');
     setToken('');

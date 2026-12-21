@@ -10,11 +10,11 @@ from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from functools import wraps
 import hashlib
 
+load_dotenv()
 
 app = Flask(__name__)
 
-CORS(app,
-     supports_credentials=True)
+CORS(app, origins=["http://localhost:3000"], supports_credentials=True)
 #CORS(
 #    app,
 #    supports_credentials=True,
@@ -22,7 +22,7 @@ CORS(app,
 #    allow_headers=["Content-Type", "Authorization"]
 #)
 
-app.secret_key = 'Secret_test_key_for_MY_AND_YOUR_EYES_ONLY'
+app.secret_key = os.getenv("JWT_SECRET", "demo-only-change-this-secret")
 app.config['SESSION_TYPE'] = 'filesystem'
 
 hostName = "localhost"
@@ -45,9 +45,36 @@ CREATE TABLE users (
 )
 """
 
-load_dotenv()
-
 DATABASE_URL = os.getenv("DATABASE_URL")
+ACCESS_TOKEN_MINUTES = 15
+REFRESH_TOKEN_DAYS = 7
+
+def create_access_token(user_id):
+    return jwt.encode({
+        "userid": user_id,
+        "type": "access",
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=ACCESS_TOKEN_MINUTES),
+    }, app.secret_key, algorithm="HS256")
+
+def create_refresh_token(user_id):
+    return jwt.encode({
+        "userid": user_id,
+        "type": "refresh",
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=REFRESH_TOKEN_DAYS),
+    }, app.secret_key, algorithm="HS256")
+
+def auth_response(user_id, status=200):
+    response = jsonify({"success": True, "token": create_access_token(user_id)})
+    response.set_cookie(
+        "refresh_token",
+        create_refresh_token(user_id),
+        httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="Lax",
+        max_age=REFRESH_TOKEN_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return response, status
 
 def connection():
     
@@ -84,15 +111,39 @@ def token_required(f):
 
         try:
             payload = jwt.decode(token, app.secret_key, algorithms=["HS256"])
+            if payload.get("type") != "access":
+                return jsonify({'error': 'access token required'}), 401
             user_id = payload.get("userid")
             if not user_id:
                 return jsonify({'error': 'token missing userid'}), 403
-        except Exception as error:
-            print("JWT ERROR:", error)
-            return jsonify({'error': 'token is invalid/expired'}), 403
+        except jwt.ExpiredSignatureError:
+            return jsonify({'error': 'token is expired'}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({'error': 'token is invalid'}), 401
 
         return f(user_id, *args, **kwargs)  # välitetään user_id seuraavaan funktioon
     return decorated
+
+@app.route("/refresh", methods=["POST"])
+def refresh_token():
+    token = request.cookies.get("refresh_token")
+    if not token:
+        return jsonify({"error": "refresh token is missing"}), 401
+    try:
+        payload = jwt.decode(token, app.secret_key, algorithms=["HS256"])
+        if payload.get("type") != "refresh" or not payload.get("userid"):
+            raise jwt.InvalidTokenError
+    except jwt.InvalidTokenError:
+        response = jsonify({"error": "refresh token is invalid or expired"})
+        response.delete_cookie("refresh_token", path="/", samesite="Lax")
+        return response, 401
+    return auth_response(payload["userid"])
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    response = jsonify({"success": True})
+    response.delete_cookie("refresh_token", path="/", samesite="Lax")
+    return response
 
 @app.route("/deletePic/<int:pic_id>", methods=["DELETE"])
 @token_required
@@ -139,7 +190,6 @@ def deleteMe(user_id):
 def registerUser():
     data = request.get_json()
     
-    m = hashlib.sha512()
     secret_key = u'TOP_SECRET_KEY_FOR_MY_YOUR_AND_EVERYONES_EYES_ONLY'
     
     try:
@@ -152,29 +202,24 @@ def registerUser():
     conn = connection()
     cur = conn.cursor()
     
-    cur.execute(f"SELECT '{username}' FROM users")
-    
-    try:
-        user_id = tuple(cur.fetchone())
-    except:
-        
-        cur.execute(f"INSERT INTO users (username, email, password) VALUES ('{username}', '{email}', '{password}')")
-        conn.commit()
-    
-        cur.execute(f"SELECT '{username}' FROM users")
-        user_id = tuple(cur.fetchone())[0]
+    cur.execute("SELECT id FROM users WHERE username = %s", (username,))
+    if cur.fetchone():
         conn.close()
-    
-        token = jwt.encode({"userid": user_id}, app.secret_key, algorithm="HS256")
-        return jsonify({'success': True, 'token': token}), 201
+        return jsonify({'success': False, 'error': 'username already exists'}), 409
 
-    return jsonify({'success': False}), 400
+    cur.execute(
+        "INSERT INTO users (username, email, password) VALUES (%s, %s, %s) RETURNING id",
+        (username, email, password),
+    )
+    user_id = cur.fetchone()[0]
+    conn.commit()
+    conn.close()
+    return auth_response(user_id, 201)
 
 @app.route("/login", methods=["POST"])
 def loginUser():
     data = request.get_json()
     
-    m = hashlib.sha512()
     secret_key = u'TOP_SECRET_KEY_FOR_MY_YOUR_AND_EVERYONES_EYES_ONLY'
     
     try:
@@ -185,18 +230,13 @@ def loginUser():
 
     conn = connection()
     cur = conn.cursor()
-    cur.execute(f"SELECT * FROM users WHERE username='{username}' AND password='{password}'")
-    
-    try:
-        user = tuple(cur.fetchone())
-    except:
+    cur.execute("SELECT id FROM users WHERE username = %s AND password = %s", (username, password))
+    user = cur.fetchone()
+    if not user:
         conn.close()
         return make_response('Could not Verify', 401, {'WWW-Authenticate': 'Basic realm ="Login Required"'})
-        
     conn.close()
-        
-    token = jwt.encode({"userid": user[0]}, app.secret_key, algorithm="HS256")
-    return jsonify({'success': True, 'token': token})
+    return auth_response(user[0])
 
 @app.route("/upload", methods=["POST"])
 @token_required

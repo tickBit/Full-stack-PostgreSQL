@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import api from '../../api';
 
 
 export const fetchPics = createAsyncThunk(
@@ -7,13 +7,7 @@ export const fetchPics = createAsyncThunk(
   async (token, thunkAPI) => {
 
     try {
-      const response = await axios.get('http://localhost:5000/getUserPics', {
-        headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "multipart/form-data"
-        },
-      withCredentials: true
-    })
+      const response = await api.get('/getUserPics');
       return response.data;
     }
       catch (error) {

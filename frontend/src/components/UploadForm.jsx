@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
-import axios from 'axios';
+import api from '../api';
 
 import { uploadPic } from '../features/pics/picSlice'; // import the thunk
-import { useAuth } from '../AuthContext';
 
 
 function UploadForm() {
-
-    const { token } = useAuth();
 
     const dispatch = useDispatch();
 
@@ -60,27 +57,12 @@ function UploadForm() {
         formData.append("file", file);
         formData.append("description", description);
   
-        const response = await axios.post("http://localhost:5000/upload",
-            formData, {
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "multipart/form-data"
-                },
-                withCredentials: true
-            }
-        )
-.then(res => {
-    if (res.data.success) {
-            } else {
-                console.error(response.data.message);
-            }
-  
-  dispatch(uploadPic(res.data));
-
-})
-.catch(err => {
-  console.error("Upload failed:", err.response?.data || err.message);
-});
+        try {
+            const response = await api.post('/upload', formData);
+            if (response.data.success) dispatch(uploadPic(response.data));
+        } catch (err) {
+            console.error("Upload failed:", err.response?.data || err.message);
+        }
 }
 
 

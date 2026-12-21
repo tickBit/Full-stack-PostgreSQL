@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {useNavigate} from 'react-router';
 import {useSelector, useDispatch} from 'react-redux';
-import axios from 'axios';
+import api from '../api';
 
 import { fetchPics, reset } from '../features/pics/picSlice'; // import the thunk
 import UploadForm from '../components/UploadForm';
@@ -22,11 +22,7 @@ function MainView() {
         if (!isLoggedIn) return;
 
         try {
-            const response = await axios.delete(`http://localhost:5000/deletePic/${id}`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                }
-            });
+            const response = await api.delete(`/deletePic/${id}`);
 
             if (response.data.success) {
 

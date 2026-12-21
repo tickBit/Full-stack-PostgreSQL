@@ -26,7 +26,7 @@ function Login() {
                 const response = await axios.post(`http://localhost:5000/login`, {
                                 username: username,
                                 password: password
-                                });
+                                }, { withCredentials: true });
 
                 // Handle successful login
                 // localStorage.setItem('isLoggedIn', 'true');
