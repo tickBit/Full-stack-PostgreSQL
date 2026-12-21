@@ -37,7 +37,7 @@ npm install
 npm start
 ```
 
-Frontend avautuu osoitteeseen <http://localhost:3000>. Se käyttää backendia osoitteessa `http://localhost:5000`.
+Frontend avautuu osoitteeseen <http://localhost:5173>. Se käyttää backendia osoitteessa `http://localhost:5000`.
 
 ## Tietokannan tiedot
 
