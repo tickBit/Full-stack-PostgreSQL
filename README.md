@@ -46,3 +46,6 @@ PostgreSQL-tiedot säilyvät Docker-volyymissa `pgdata`, vaikka kontit pysäytet
 ```sh
 docker compose down -v
 ```
+## Kuva
+
+<img width="1920" height="880" alt="Flask-image-gallery" src="https://github.com/user-attachments/assets/44235e1a-1da6-45c6-92fb-bae1d11810c2" />
